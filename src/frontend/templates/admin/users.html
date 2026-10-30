@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field, role_badge %}
+{% set active = "users" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Users</h1>
+    <p class="subtitle">Create accounts, change roles and deactivate users.</p>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Create a user</h2>
+  <form method="post" action="/admin/users">
+    {{ csrf_field() }}
+    <div class="form-grid">
+      <div class="field">
+        <label for="username">Username</label>
+        <input id="username" name="username" type="text" minlength="3" maxlength="32" required>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+      </div>
+      <div class="field">
+        <label for="role">Role</label>
+        <select id="role" name="role" required>
+          <option value="guest">Guest</option>
+          <option value="employee">Employee</option>
+          <option value="admin">Admin</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="person_id">Linked person</label>
+        <select id="person_id" name="person_id">
+          <option value="">None</option>
+          {% for person in persons %}<option value="{{ person.id }}">{{ person.full_name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <button type="submit" class="btn btn-block">Create user</button>
+      </div>
+    </div>
+    <p class="hint">Passwords need 12 to 128 characters. Every guest must be linked to a person.</p>
+  </form>
+</div>
+
+<div class="card">
+  <h2>All users</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Username</th><th>Role</th><th>Person</th><th>Status</th><th>Change role</th><th></th></tr></thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>{{ u.username }}</td>
+          <td>{{ role_badge(u.role) }}</td>
+          <td>{{ u.person or "-" }}</td>
+          <td>{{ u.status }}</td>
+          <td>
+            <form method="post" action="/admin/users/{{ u.id }}/role" class="inline-edit">
+              {{ csrf_field() }}
+              <select name="role" aria-label="New role for {{ u.username }}">
+                {% for r in ["guest", "employee", "admin"] %}
+                <option value="{{ r }}" {{ "selected" if r == u.role }}>{{ r|capitalize }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-secondary btn-small">Save</button>
+            </form>
+          </td>
+          <td>
+            {% if u.status != "Deactivated" %}
+            <form method="post" action="/admin/users/{{ u.id }}/deactivate" class="inline">
+              {{ csrf_field() }}
+              <button type="submit" class="btn btn-danger btn-small">Deactivate</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field, event_label %}
+{% set active = "record" %}
+{% block title %}Record event{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Record an event</h1>
+    <p class="subtitle">Enter the gallery before a room, and leave a room before leaving the gallery.</p>
+  </div>
+</div>
+
+<div class="card">
+  <form method="post" action="/events/new">
+    {{ csrf_field() }}
+    <div class="form-grid">
+      <div class="field">
+        <label for="person_id">Person</label>
+        <select id="person_id" name="person_id" required>
+          <option value="">Choose a person</option>
+          {% for person in persons %}
+          <option value="{{ person.id }}">{{ person.full_name }} ({{ person.kind }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="event_type">Event</label>
+        <select id="event_type" name="event_type" required>
+          <option value="enter_gallery">Enter gallery</option>
+          <option value="leave_gallery">Leave gallery</option>
+          <option value="enter_room">Enter room</option>
+          <option value="leave_room">Leave room</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="room_id">Room</label>
+        <select id="room_id" name="room_id">
+          <option value="">No room</option>
+          {% for room in rooms %}
+          <option value="{{ room.id }}">{{ room.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <button type="submit" class="btn btn-block">Record event</button>
+      </div>
+    </div>
+    <p class="hint">Room is only needed for "Enter room" and "Leave room".</p>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Recent events</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Time</th><th>Person</th><th>Event</th><th>Room</th><th>Recorded by</th></tr></thead>
+      <tbody>
+        {% for e in recent %}
+        <tr><td>{{ e.occurred_at }}</td><td>{{ e.person }}</td><td>{{ event_label(e.event_type) }}</td><td>{{ e.room or "-" }}</td><td>{{ e.recorded_by }}</td></tr>
+        {% else %}
+        <tr><td colspan="5" class="empty">No events yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

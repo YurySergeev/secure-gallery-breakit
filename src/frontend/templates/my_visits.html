@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_macros.html" import event_label %}
+{% set active = "my_visits" %}
+{% block title %}My visits{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>My visits</h1>
+    <p class="subtitle">Only your own visits are shown here.</p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Time</th><th>Event</th><th>Room</th></tr></thead>
+      <tbody>
+        {% for e in visits %}
+        <tr><td>{{ e.occurred_at }}</td><td>{{ event_label(e.event_type) }}</td><td>{{ e.room or "-" }}</td></tr>
+        {% else %}
+        <tr><td colspan="3" class="empty">No visits recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

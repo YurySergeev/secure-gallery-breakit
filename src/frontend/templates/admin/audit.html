@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import outcome_badge, pagination %}
+{% set active = "audit" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Audit log</h1>
+    <p class="subtitle">Every login, change and denied request, newest first. Entries can't be edited or deleted.</p>
+  </div>
+</div>
+
+<div class="card">
+  <form method="get" action="/admin/audit">
+    <div class="form-grid">
+      <div class="field">
+        <label for="user">User</label>
+        <input id="user" name="user" type="text" maxlength="32" value="{{ args.user }}">
+      </div>
+      <div class="field">
+        <label for="outcome">Result</label>
+        <select id="outcome" name="outcome">
+          <option value="">Any</option>
+          <option value="success"{{ " selected" if args.outcome == "success" }}>Success</option>
+          <option value="failure"{{ " selected" if args.outcome == "failure" }}>Failure</option>
+          <option value="denied"{{ " selected" if args.outcome == "denied" }}>Denied</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="from">From</label>
+        <input id="from" name="from" type="date" value="{{ args["from"] }}">
+      </div>
+      <div class="field">
+        <button type="submit" class="btn btn-block">Filter</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Time</th><th>User</th><th>Action</th><th>Target</th><th>Result</th><th>IP</th></tr></thead>
+      <tbody>
+        {% for a in entries %}
+        <tr><td>{{ a.at }}</td><td>{{ a.user or "-" }}</td><td>{{ a.action }}</td><td>{{ a.target or "-" }}</td><td>{{ outcome_badge(a.outcome) }}</td><td>{{ a.ip }}</td></tr>
+        {% else %}
+        <tr><td colspan="6" class="empty">No audit entries.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pagination(page, has_next, args) }}
+</div>
+{% endblock %}

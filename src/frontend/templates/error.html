@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{# Generic error page (SR-12): a short message only, never error details. #}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="center-page">
+  <div class="card narrow">
+    <p class="error-code">{{ code }}</p>
+    <h1>{{ title }}</h1>
+    <p class="subtitle">{{ message }}</p>
+    <p><a class="btn btn-secondary" href="/">Back to the start page</a></p>
+  </div>
+</div>
+{% endblock %}

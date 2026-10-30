@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field %}
+{% set active = "rooms" %}
+{% block title %}Rooms{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Rooms</h1>
+    <p class="subtitle">Rooms are never deleted, so past events keep their room.</p>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Add a room</h2>
+  <form method="post" action="/admin/rooms">
+    {{ csrf_field() }}
+    <div class="form-grid">
+      <div class="field">
+        <label for="name">Room name</label>
+        <input id="name" name="name" type="text" maxlength="100" required>
+      </div>
+      <div class="field">
+        <button type="submit" class="btn btn-block">Add room</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>All rooms</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Room</th><th>People now</th><th>Rename</th></tr></thead>
+      <tbody>
+        {% for room in rooms %}
+        <tr>
+          <td>{{ room.name }}</td>
+          <td>{{ room.count }}</td>
+          <td>
+            <form method="post" action="/admin/rooms/{{ room.id }}/rename" class="inline-edit">
+              {{ csrf_field() }}
+              <input name="name" type="text" maxlength="100" value="{{ room.name }}" aria-label="New name for {{ room.name }}" required>
+              <button type="submit" class="btn btn-secondary btn-small">Save</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

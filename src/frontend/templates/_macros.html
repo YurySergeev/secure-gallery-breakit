@@ -1,0 +1,29 @@
+
+{# CSRF token for every form #}
+{% macro csrf_field() -%}
+  {% if csrf_token is defined %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endif %}
+{%- endmacro %}
+
+{% macro role_badge(role) -%}
+  <span class="badge badge-{{ role }}">{{ role|capitalize }}</span>
+{%- endmacro %}
+
+{% macro outcome_badge(outcome) -%}
+  <span class="badge badge-{{ outcome }}">{{ outcome|capitalize }}</span>
+{%- endmacro %}
+
+{% macro event_label(event_type) -%}
+  {{ {"enter_gallery": "Entered gallery", "leave_gallery": "Left gallery",
+      "enter_room": "Entered room", "leave_room": "Left room"}.get(event_type, event_type) }}
+{%- endmacro %}
+
+{# args: the page's current filters, kept on the Previous/Next links #}
+{% macro pagination(page, has_next, args={}) -%}
+  <div class="pagination">
+    <span>Page {{ page }}</span>
+    <span class="actions">
+      {% if page > 1 %}<a class="btn btn-secondary btn-small" href="?{{ dict(args, page=page - 1)|urlencode }}">&larr; Previous</a>{% endif %}
+      {% if has_next %}<a class="btn btn-secondary btn-small" href="?{{ dict(args, page=page + 1)|urlencode }}">Next &rarr;</a>{% endif %}
+    </span>
+  </div>
+{%- endmacro %}

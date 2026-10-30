@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% set active = "dashboard" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Welcome, {{ user.username }}</h1>
+    <p class="subtitle">Here is what is happening in the gallery right now.</p>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="card stat">
+    <div class="value">{{ summary.in_gallery }}</div>
+    <div class="label">People in the gallery</div>
+  </div>
+  <div class="card stat">
+    <div class="value">{{ summary.rooms }}</div>
+    <div class="label">Rooms</div>
+  </div>
+  {% if user.role in ["employee", "admin"] %}
+  <div class="card stat">
+    <div class="value">{{ summary.events_today }}</div>
+    <div class="label">Events recorded today</div>
+  </div>
+  {% endif %}
+  {% if user.role == "admin" %}
+  <div class="card stat">
+    <div class="value">{{ summary.failed_logins_today }}</div>
+    <div class="label">Failed logins today</div>
+  </div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Quick actions</h2>
+  <div class="actions">
+    <a class="btn btn-secondary" href="/occupancy">View occupancy</a>
+    {% if user.role in ["employee", "admin"] %}
+    <a class="btn" href="/events/new">Record an event</a>
+    <a class="btn btn-secondary" href="/history">Search history</a>
+    {% endif %}
+    <a class="btn btn-secondary" href="/me/visits">My visits</a>
+    {% if user.role == "admin" %}
+    <a class="btn btn-secondary" href="/admin/users">Manage users</a>
+    <a class="btn btn-secondary" href="/admin/audit">Audit log</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

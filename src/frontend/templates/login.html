@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<div class="center-page">
+  <div class="card narrow">
+    <h1>Log in</h1>
+    <p class="subtitle">Use the account your gallery admin created for you.</p>
+    <form method="post" action="/login">
+      {{ csrf_field() }}
+      <div class="field">
+        <label for="username">Username</label>
+        <input id="username" name="username" type="text" maxlength="32" autocomplete="username" required autofocus>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" maxlength="128" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="btn btn-block">Log in</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

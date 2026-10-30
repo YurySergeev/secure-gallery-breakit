@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% set active = "occupancy" %}
+{% block title %}Occupancy{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Current occupancy</h1>
+    <p class="subtitle">{{ in_gallery }} people in the gallery, {{ in_lobby }} of them not in any room.</p>
+  </div>
+</div>
+
+<div class="grid">
+  {% for room in rooms %}
+  <div class="card room">
+    <h2>{{ room.name }}</h2>
+    <div class="count">{{ room.count }}</div>
+    <div class="muted">{{ "person" if room.count == 1 else "people" }}</div>
+    {# FR-7: only employees and admins see names #}
+    {% if user.role in ["employee", "admin"] and room.people %}
+    <ul>
+      {% for name in room.people %}<li>{{ name }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+{% if user.role == "guest" %}
+<p class="muted">Guests see counts only.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field %}
+{% set active = "people" %}
+{% block title %}People{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>People</h1>
+    <p class="subtitle">Guests and employees the gallery tracks. A person doesn't need an account.</p>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Add a person</h2>
+  <form method="post" action="/admin/people">
+    {{ csrf_field() }}
+    <div class="form-grid">
+      <div class="field">
+        <label for="full_name">Full name</label>
+        <input id="full_name" name="full_name" type="text" maxlength="100" required>
+      </div>
+      <div class="field">
+        <label for="kind">Type</label>
+        <select id="kind" name="kind" required>
+          <option value="guest">Guest</option>
+          <option value="employee">Employee</option>
+        </select>
+      </div>
+      <div class="field">
+        <button type="submit" class="btn btn-block">Add person</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>All people</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Name</th><th>Type</th><th>Account</th><th>Where now</th><th></th></tr></thead>
+      <tbody>
+        {% for p in persons %}
+        <tr>
+          <td>{{ p.full_name }}</td>
+          <td>{{ p.kind|capitalize }}</td>
+          <td>{{ p.account or "-" }}</td>
+          <td>{{ p.location }}</td>
+          <td><a class="btn btn-secondary btn-small" href="/persons/{{ p.id }}/visits">Visits</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,57 @@
+# Secure Gallery: two containers on a private network.
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: gallery
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}   # used once by 00-app-role.sh
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./database:/docker-entrypoint-initdb.d:ro   # 00-app-role.sh, schema.sql, seed.sql run on first start
+    healthcheck:
+      # -h 127.0.0.1: only healthy once setup is finished and Postgres accepts network connections
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d gallery"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    # No "ports:" on purpose: the database can't be reached from outside Docker (SR-14)
+
+  web:
+    build:
+      context: ./src
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_HOST: db
+      DATABASE_NAME: gallery
+      DATABASE_USER: gallery_app
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      LOGIN_RATE_LIMIT: ${LOGIN_RATE_LIMIT:-10 per minute}
+      APP_TIMEZONE: ${APP_TIMEZONE:-America/New_York}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"   # reachable only from this computer
+    restart: unless-stopped
+
+  # Test runner: docker compose --profile test run --rm tests
+  # Creates and drops its own gallery_test_* database in the db container; never touches "gallery".
+  tests:
+    image: python:3.12-slim
+    profiles: ["test"]
+    working_dir: /repo
+    volumes: [".:/repo"]
+    environment:
+      TEST_PG_ADMIN_DSN: "host=db user=postgres password=${POSTGRES_PASSWORD}"
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+      PYTHONDONTWRITEBYTECODE: "1"
+    depends_on: { db: { condition: service_healthy } }
+    command: sh -c "pip install -q --root-user-action=ignore -r src/backend/requirements-dev.txt && pytest -q -p no:cacheprovider"
+
+volumes:
+  pgdata:

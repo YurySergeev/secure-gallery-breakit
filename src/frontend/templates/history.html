@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_macros.html" import event_label, pagination %}
+{% set active = "history" %}
+{% block title %}Search history{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ heading or "Search history" }}</h1>
+    <p class="subtitle">Filter by person, room and time. Results come 50 per page.</p>
+  </div>
+</div>
+
+<div class="card">
+  <form method="get" action="/history">
+    <div class="form-grid">
+      <div class="field">
+        <label for="person">Person</label>
+        <select id="person" name="person">
+          <option value="">Anyone</option>
+          {% for person in persons %}<option value="{{ person.id }}"{{ " selected" if args.person == person.id|string }}>{{ person.full_name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="room">Room</label>
+        <select id="room" name="room">
+          <option value="">Any room</option>
+          {% for room in rooms %}<option value="{{ room.id }}"{{ " selected" if args.room == room.id|string }}>{{ room.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="from">From</label>
+        <input id="from" name="from" type="date" value="{{ args["from"] }}">
+      </div>
+      <div class="field">
+        <label for="to">To</label>
+        <input id="to" name="to" type="date" value="{{ args["to"] }}">
+      </div>
+      <div class="field">
+        <button type="submit" class="btn btn-block">Search</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Time</th><th>Person</th><th>Event</th><th>Room</th><th>Recorded by</th></tr></thead>
+      <tbody>
+        {% for e in events %}
+        <tr><td>{{ e.occurred_at }}</td><td>{{ e.person }}</td><td>{{ event_label(e.event_type) }}</td><td>{{ e.room or "-" }}</td><td>{{ e.recorded_by }}</td></tr>
+        {% else %}
+        <tr><td colspan="5" class="empty">No events match your search.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pagination(page, has_next, args) }}
+</div>
+{% endblock %}
