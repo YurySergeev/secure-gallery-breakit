@@ -12,7 +12,7 @@ from flask import Blueprint, abort, current_app, flash, g, redirect, render_temp
 
 from . import db
 from .audit import audit
-from .extensions import limiter
+from .extensions import csrf, limiter
 from .security import hash_password, hash_token, needs_rehash, new_token, verify_password
 from .validation import PASSWORD_MAX, USERNAME_RE
 
@@ -51,7 +51,10 @@ def load_user():
 
 
 def enforce_login():
-    """before_request, after CSRF: default-deny. Every page except the public ones needs a login (SR-3)."""
+    """before_request, before CSRF: default-deny. Every page except the public ones needs a login (SR-3).
+
+    Running before the CSRF check means an anonymous POST is redirected without writing an audit row.
+    """
     if request.endpoint in PUBLIC or request.endpoint is None:  # None: no such route, will 404
         return None
     if g.user is None:
@@ -87,12 +90,14 @@ def set_auth_cookie(resp, token: str) -> None:
 
 
 @bp.route("/login", methods=["GET", "POST"])
+@csrf.exempt  # not unprotected: checked below, after the rate limit (a decorated limit runs only once the view is called)
 @limiter.limit(lambda: current_app.config["LOGIN_RATE_LIMIT"], methods=["POST"])
 def login():
     if request.method == "GET":
         if g.user is not None:
             return redirect("/")
         return render_template("login.html")
+    csrf.protect()  # SR-6; a POST without a valid token still counts toward the SR-7 limit
 
     username = request.form.get("username", "")
     password = request.form.get("password", "")
@@ -107,7 +112,8 @@ def login():
             verify_password(None, password[:PASSWORD_MAX])  # same work as a real check (no username timing leak)
             fail = ("login_failed", None, None)              # never log the attempted name
         elif u["locked"]:
-            fail = ("login_locked", None, u["id"])           # no verify while locked
+            verify_password(None, password[:PASSWORD_MAX])  # dummy check, so a locked account isn't faster
+            fail = ("login_locked", None, u["id"])           # the real hash is never checked while locked
         elif not verify_password(u["password_hash"], password) or not u["is_active"]:
             n = u["failed_logins"] + 1
             if n >= LOCK_AFTER:
@@ -122,6 +128,8 @@ def login():
             db.execute("UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = %s", (u["id"],))
             if needs_rehash(u["password_hash"]):
                 db.execute("UPDATE users SET password_hash = %s WHERE id = %s", (hash_password(password), u["id"]))
+            if g.user is not None:  # logging in over an existing session ends it, whoever it belonged to
+                db.execute("DELETE FROM sessions WHERE id = %s", (g.user["session_id"],))
             db.execute("DELETE FROM sessions WHERE user_id = %s AND (last_seen_at <= now() - make_interval(mins => %s) "
                        "OR created_at <= now() - make_interval(hours => %s))", (u["id"], IDLE_MIN, MAX_HOURS))
             token, token_hash = new_token()

@@ -1,5 +1,5 @@
 -- Database report: tables, what the app account can do, and the rules the database enforces.
--- Read-only. Run it after database/schema.sql and database/seed.sql are loaded (see docs/testing.md):
+-- Read-only. Run it after database/schema.sql and database/seed.sql are loaded:
 --
 --   docker cp tests/security/db_report.sql pgtest:/tmp/report.sql
 --   docker exec pgtest psql -U postgres -q -f /tmp/report.sql

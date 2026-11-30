@@ -108,7 +108,7 @@ Open **http://127.0.0.1:8000** and log in with your own admin, or with any demo 
 | `old.staff` | employee | Deactivated: can't log in |
 | `locked.guest` | guest | Locked for 15 minutes after 5 failed logins |
 
-You now have a populated app: 6 rooms with 2 to 5 people in each (and 3 more in the gallery outside any room), 40 people, about 750 events over the last two weeks (the history search has many pages) and about 850 audit log entries.
+You now have a populated app
 
 ## Starting over
 
@@ -123,7 +123,7 @@ docker compose up --build -d
 ## More
 
 * **Every route**, with its inputs and status codes: [docs/api.md](../docs/api.md)
-* **Running the tests** (`docker compose --profile test run --rm tests`, expected `249 passed`) and other checks: [docs/testing.md](../docs/testing.md)
+* **Running the tests:** `docker compose --profile test run --rm tests`, expected `262 passed`
 * **Scripting requests:** in Git Bash, `source for-breakIt-team/session.sh` loads `curl` helpers that handle the login cookie and CSRF token, e.g. `sg_login staff.ana 'password'`, `sg_get /occupancy`, `sg_post /admin/rooms name=Textiles`. Run `sg_help` for the full list.
 * **Database shell:** `docker compose exec db psql -U postgres -d gallery`
 * **App log:** `docker compose logs -f web`

@@ -6,6 +6,7 @@ from pathlib import Path
 import psycopg
 from flask import Flask, g, render_template, request
 from flask_wtf.csrf import CSRFError
+from limits import RateLimitItemPerMinute
 
 from . import admin, auth, cli, db, gallery, security
 from .audit import audit
@@ -13,6 +14,7 @@ from .extensions import csrf, limiter
 
 # src/frontend locally, /src/frontend in the container
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
+AUDIT_429_EVERY = RateLimitItemPerMinute(1)  # at most one rate_limited audit row per client per minute
 
 
 def create_app(test_config: dict | None = None) -> Flask:
@@ -42,12 +44,14 @@ def create_app(test_config: dict | None = None) -> Flask:
     if len(app.config["SECRET_KEY"]) < 32:
         raise RuntimeError("SECRET_KEY is missing or too short; check .env")
 
-    # before_request hooks run in this order: who is logged in, CSRF check, login required, rate limit
+    # before_request hooks run in this order: who is logged in, login required, CSRF check.
+    # Anonymous POSTs are redirected before the CSRF check, so they can't write audit rows (breakit #2).
+    # /login is exempt from the CSRF hook and checks its token itself, after its rate limit.
     db.init_app(app)
     cli.init_app(app)  # flask create-admin
     app.before_request(auth.load_user)  # first, so CSRF failures are audited with the user
-    csrf.init_app(app)
     app.before_request(auth.enforce_login)
+    csrf.init_app(app)
     limiter.init_app(app)
     app.register_blueprint(auth.bp)
     app.register_blueprint(gallery.bp)
@@ -88,8 +92,10 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     @app.errorhandler(429)
     def too_many_requests(error):
-        with contextlib.suppress(psycopg.Error):  # still show the page if the database is down
-            audit("rate_limited", "denied", target=request.path)
+        # one row per client per minute: a flood of limited requests must not flood the audit log (breakit #2)
+        if limiter.limiter.hit(AUDIT_429_EVERY, "audit-rate-limited", request.remote_addr or ""):
+            with contextlib.suppress(psycopg.Error):  # still show the page if the database is down
+                audit("rate_limited", "denied", target=request.path)
         return error_page(429)
 
     @app.errorhandler(CSRFError)

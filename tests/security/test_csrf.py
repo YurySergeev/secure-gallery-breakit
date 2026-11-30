@@ -29,6 +29,20 @@ def test_logout_without_token_is_rejected_and_audited_with_the_user(web, admin_d
     assert audit_actions(admin_db) == [{"action": "csrf_rejected", "user_id": uid}]
 
 
+@pytest.mark.parametrize("path", ["/events/new", "/admin/users", "/logout"])
+def test_anonymous_post_without_token_is_sent_to_login_without_an_audit_row(web, admin_db, path):
+    # Breakit issue #2: anyone could fill audit_logs by POSTing to any route without a token
+    response = web.post(path, data={"x": "y"})
+    assert response.status_code == 302 and response.headers["Location"] == "/login"
+    assert admin_db.execute("SELECT count(*) AS n FROM audit_logs").fetchone()["n"] == 0
+
+
+def test_only_login_skips_the_global_csrf_hook(app):
+    # login checks its token itself, after the rate limit (see auth.login); nothing else may be exempt
+    from app.extensions import csrf as protect
+    assert protect._exempt_views == {"app.auth.login"}
+
+
 def test_token_from_another_browser_is_rejected(app, admin_db):
     add_user(admin_db, "alice", "employee")
     attacker, victim = app.test_client(), app.test_client()
