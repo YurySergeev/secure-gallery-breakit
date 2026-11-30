@@ -1,6 +1,6 @@
 """SR-5: server-side sessions with idle and absolute timeouts; old or forged tokens don't work."""
 import pytest
-from helpers import add_user, login, post
+from helpers import PW, add_user, csrf, login, post
 
 
 @pytest.fixture
@@ -47,6 +47,27 @@ def test_cookie_planted_before_login_is_replaced(web, admin_db):
     assert web.get("/").headers["Location"] == "/login"
     login(web, "alice")
     assert web.get_cookie("sg_session").value != "attacker-chosen-value"
+    assert web.get("/").status_code == 200
+
+
+@pytest.mark.parametrize("second_user", ["bob", "alice"])
+def test_logging_in_again_ends_the_previous_session(app, web, admin_db, alice, second_user):
+    # Breakit issue #3: on a shared computer, the first user's session stayed valid after the second login
+    add_user(admin_db, "bob", "employee")
+    old_token = web.get_cookie("sg_session").value
+    token = csrf(web.get("/").get_data(as_text=True))  # GET /login redirects while logged in
+    response = web.post("/login", data={"csrf_token": token, "username": second_user, "password": PW})
+    assert response.status_code == 302
+    assert web.get("/").status_code == 200  # the new login works
+    replay = app.test_client()
+    replay.set_cookie("sg_session", old_token)
+    assert replay.get("/").headers["Location"] == "/login"
+    assert admin_db.execute("SELECT count(*) AS n FROM sessions").fetchone()["n"] == 1
+
+
+def test_failed_login_keeps_the_current_session(web, admin_db, alice):
+    token = csrf(web.get("/").get_data(as_text=True))
+    assert web.post("/login", data={"csrf_token": token, "username": "alice", "password": "wrong password!"}).status_code == 401
     assert web.get("/").status_code == 200
 
 

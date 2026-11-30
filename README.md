@@ -24,7 +24,6 @@ Yury Sergeev
 | [Data-flow diagrams](docs/data-flow-diagrams.md) | Level 0 and Level 1 DFDs with trust boundaries |
 | [Database design (ERD)](docs/database.md) | Tables, relationships and database security rules |
 | [API endpoints](docs/api.md) | Every route: method, roles, inputs, responses and status codes |
-| [Testing](docs/testing.md) | Every command to test the app, and the expected results |
 | [For the Break It team](for-breakIt-team/README.md) | Step-by-step setup of a clean app or one populated with demo data (`demo_data.py`), plus `session.sh`, curl helpers for scripting requests |
 
 ## Technology stack
@@ -70,7 +69,7 @@ docker compose exec web flask create-admin
 1. Clone the repository:
    ```
    git clone https://github.com/YurySergeev/secure-gallery-breakit.git
-   cd secure-gallery-breakit-breakit
+   cd secure-gallery-breakit
    ```
 2. Copy the example environment file and fill in every value. `.env` is gitignored and must never be committed.
    ```
@@ -149,13 +148,28 @@ A *user* is a login account; a *person* is someone the gallery tracks. Every gue
 
 Inputs, responses and status codes for each route are in [api.md](docs/api.md).
 
-## Testing
+## How to test
 
-```
-docker compose --profile test run --rm tests
-```
+Run these from the repository folder with Docker running.
 
-This runs the whole pytest suite (functional and security tests) in a throwaway container against a throwaway `gallery_test_*` database inside the `db` container; your real data is never touched. Expected result: `249 passed`. GitHub Actions runs the same suite, plus the database security checks, on every push. Every other way to test the app (single files, without Docker, the database checks, static analysis, `curl` checks and a manual browser walkthrough) is in [testing.md](docs/testing.md).
+1. **Whole test suite** (functional and security tests, against a throwaway `gallery_test_*` database; your data is never touched). Expected: `262 passed`.
+   ```
+   docker compose --profile test run --rm tests
+   ```
+2. **One folder or file** (swap `tests/security` for any test path):
+   ```
+   docker compose --profile test run --rm tests sh -c "pip install -q --root-user-action=ignore -r src/backend/requirements-dev.txt && pytest -p no:cacheprovider -v tests/security"
+   ```
+3. **Everything, including the database security checks** (Windows; also sets up and starts the app). Expected: every line of the summary shows `[OK  ]`.
+   ```
+   powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
+   ```
+4. **The running app answers** (use `curl.exe` in Windows PowerShell). Expected: `ok`.
+   ```
+   curl http://127.0.0.1:8000/health-flag
+   ```
+
+GitHub Actions runs the test suite and the database security checks on every push.
 
 ## Security controls
 
@@ -180,6 +194,9 @@ This runs the whole pytest suite (functional and security tests) in a throwaway 
 
 * **No TLS.** The app serves plain HTTP on `127.0.0.1:8000`. `Secure` cookies work only because browsers and `curl` treat localhost as a secure origin; a real deployment needs HTTPS in front of it.
 * **Script clients over http** that follow strict cookie rules (Python `requests`) need `COOKIE_SECURE=false`.
+* **One login rate limit for every client under Docker Desktop.** The limit is per IP address, and Docker shows every request from the host as its gateway address (`172.18.0.1`), so 10 login attempts a minute from anyone block logins for everyone until the minute is over. A real deployment needs a reverse proxy that passes the real client address, and a second limit per username.
+* **Anyone can lock any account.** Five wrong passwords lock an account for 15 minutes, whoever sends them, so someone who knows a username can lock its owner out.
+* **No unlock or reactivate button.** An admin can see that an account is locked or deactivated but can't undo it in the app; that needs SQL in the database container.
 
 
 ## Author
